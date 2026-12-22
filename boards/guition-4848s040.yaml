@@ -1,0 +1,83 @@
+# Guition ESP32-S3-4848S040: 4" 480x480 IPS (ST7701S, RGB), GT911 touch, ESP32-S3 with 16 MB flash and 8 MB octal PSRAM.
+# Pins from the board's public schematic; the panel itself is ESPHome's built-in mipi_rgb model.
+substitutions:
+  name: hapanel-esp
+  friendly_name: HA Panel ESP
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  min_version: 2026.12.0
+  platformio_options:
+    board_build.flash_mode: dio
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+packages:
+  hapanel: !include ../common/hapanel.yaml
+
+wifi:
+  ap:
+    ssid: "HA Panel ESP"
+
+captive_portal:
+
+improv_serial:
+
+esp32_improv:
+  authorizer: none
+
+ota:
+  - platform: esphome
+  - platform: http_request
+
+http_request:
+
+update:
+  - platform: http_request
+    name: Firmware
+    source: https://github.com/chochb/HA-Panel-ESP/releases/latest/download/manifest-guition-4848s040.json
+
+spi:
+  clk_pin: 48
+  mosi_pin: 47
+
+i2c:
+  sda: 19
+  scl: 45
+
+display:
+  - platform: mipi_rgb
+    model: GUITION-4848S040
+    id: disp
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: gt911
+    id: touch
+    display: disp
+
+output:
+  - platform: ledc
+    pin: 38
+    id: backlight_pwm
+    frequency: 1000Hz
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: Backlight
+    id: backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s

@@ -1,0 +1,94 @@
+# Builds the firmware for every hardware board. On a tag v* the images become release assets:
+#   hapanel-esp-<board>.factory.bin  first flash (web flasher / esptool, offset 0x0)
+#   hapanel-esp-<board>.ota.bin      update over the air
+#   manifest-<board>.json            ESP Web Tools / ESPHome update manifest
+name: Build firmware
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  ESPHOME_VERSION: "2026.12.2"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [guition-4848s040]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.esphome
+            boards/.esphome/build/*/.pioenvs
+          key: esphome-${{ env.ESPHOME_VERSION }}-${{ matrix.board }}-${{ hashFiles('boards/**', 'common/**', 'components/**') }}
+          restore-keys: esphome-${{ env.ESPHOME_VERSION }}-${{ matrix.board }}-
+      - name: Install ESPHome
+        run: pip install "esphome==${ESPHOME_VERSION}"
+      - name: Version from tag
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="$(grep -oP 'version: "\K[^"]+' common/hapanel.yaml)-dev"; fi
+          sed -i "s/^    version: \".*\"/    version: \"$V\"/" common/hapanel.yaml
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Compile
+        run: esphome compile boards/${{ matrix.board }}.yaml
+      - name: Collect images
+        run: |
+          B=${{ matrix.board }}; V=${{ steps.ver.outputs.version }}
+          BUILD=$(dirname "$(find boards/.esphome/build -name firmware.factory.bin | head -1)")
+          mkdir -p out
+          cp "$BUILD/firmware.factory.bin" "out/hapanel-esp-$B.factory.bin"
+          cp "$BUILD/firmware.ota.bin" "out/hapanel-esp-$B.ota.bin"
+          MD5=$(md5sum "out/hapanel-esp-$B.ota.bin" | cut -d' ' -f1)
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          cat > "out/manifest-$B.json" <<JSON
+          {
+            "name": "HA Panel ESP ($B)",
+            "version": "$V",
+            "home_assistant_domain": "esphome",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "ota": {"path": "$BASE/hapanel-esp-$B.ota.bin", "md5": "$MD5", "release_url": "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"},
+                "parts": [{"path": "$BASE/hapanel-esp-$B.factory.bin", "offset": 0}]
+              }
+            ]
+          }
+          JSON
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.board }}
+          path: out/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Create release with the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""; echo "${GITHUB_REF_NAME#v}" | grep -Eq '(a|b|rc)[0-9]+$' && PRE="--prerelease"
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "HA Panel ESP ${GITHUB_REF_NAME#v}" --generate-notes $PRE out/*

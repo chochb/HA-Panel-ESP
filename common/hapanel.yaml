@@ -3,7 +3,7 @@
 esphome:
   project:
     name: hapanel.esp_display
-    version: "0.1.0"
+    version: "0.1.0b1"
 
 external_components:
   - source:
