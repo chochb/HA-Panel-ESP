@@ -1,0 +1,100 @@
+# Shared part of every HA Panel ESP display: the runtime tiles, the API actions the integration calls,
+# and the event a tap sends back. Boards add only their hardware.
+esphome:
+  project:
+    name: hapanel.esp_display
+    version: "0.1.0"
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+logger:
+
+api:
+  actions:
+    - action: layout
+      variables:
+        chunk: string
+        index: int
+        total: int
+      then:
+        - lambda: id(hp).layout_chunk(chunk, index, total);
+    - action: state
+      variables:
+        entity: string
+        state: string
+        attrs: string
+      then:
+        - lambda: id(hp).set_state(entity, state, attrs);
+
+font:
+  - file: "gfonts://Roboto"
+    id: hp_font_text
+    size: 16
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto@500"
+    id: hp_font_value
+    size: 22
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto@500"
+    id: hp_font_title
+    size: 22
+    glyphsets: [GF_Latin_Core]
+
+lvgl:
+  bg_color: 0x111318
+  default_font: hp_font_text
+  widgets:
+    # The tiles use these LVGL parts at runtime; ESPHome builds only what the YAML names, so they are named here once.
+    - obj:
+        id: hp_parts_keeper
+        hidden: true
+        layout:
+          type: flex
+        widgets:
+          - slider:
+              id: hp_slider_keeper
+          - obj:
+              layout:
+                type: grid
+                grid_rows: [fr(1)]
+                grid_columns: [fr(1)]
+              widgets:
+                - label:
+                    text: " "
+                    grid_cell_row_pos: 0
+                    grid_cell_column_pos: 0
+    - tileview:
+        id: hp_tileview_keeper
+        hidden: true
+        tiles:
+          - id: hp_tile_keeper
+            row: 0
+            column: 0
+
+# The layout the display shows now ("none" after a restart): the integration resends when it differs.
+text_sensor:
+  - platform: template
+    id: hp_layout_id
+    name: Layout
+    icon: mdi:view-dashboard-outline
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      const std::string &h = id(hp).layout_hash();
+      return h.empty() ? std::string("none") : h;
+
+hapanel_display:
+  id: hp
+  font_text: hp_font_text
+  font_value: hp_font_value
+  font_title: hp_font_title
+  on_action:
+    - homeassistant.event:
+        event: esphome.hapanel_esp_action
+        data:
+          entity: !lambda return entity;
+          action: !lambda return action;
+          value: !lambda return value;

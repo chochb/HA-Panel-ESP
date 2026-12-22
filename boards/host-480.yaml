@@ -1,0 +1,22 @@
+# Virtual display: the firmware as a Linux program in an SDL window (480x480 like the Guition ESP32-S3-4848S040).
+substitutions:
+  name: hpesp-virtual
+
+esphome:
+  name: ${name}
+
+host:
+
+packages:
+  hapanel: !include ../common/hapanel.yaml
+
+display:
+  - platform: sdl
+    id: disp
+    auto_clear_enabled: false
+    dimensions:
+      width: 480
+      height: 480
+
+touchscreen:
+  - platform: sdl

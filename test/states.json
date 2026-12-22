@@ -1,0 +1,8 @@
+{"light.wohnzimmer_decke":{"state":"on","attributes":{"brightness":180}},
+ "light.stehlampe":{"state":"off"},
+ "sensor.wz_temperatur":{"state":"21.4","attributes":{"unit_of_measurement":"°C"}},
+ "sensor.wz_feuchte":{"state":"48","attributes":{"unit_of_measurement":"%"}},
+ "switch.tv_steckdose":{"state":"on"},
+ "scene.wz_kino":{"state":"2026-12-21T20:00:00"},
+ "scene.wz_hell":{"state":"2026-12-21T20:00:00"},
+ "light.leiste":{"state":"unavailable"}}

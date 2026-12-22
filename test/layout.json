@@ -1,0 +1,13 @@
+{"v":1,"id":"test-1","cols":3,"rows":3,"pages":[
+ {"title":"Wohnzimmer","tiles":[
+  {"e":"light.wohnzimmer_decke","k":"light","n":"Decke","c":0,"r":0,"w":2,"h":1},
+  {"e":"light.stehlampe","k":"light","n":"Stehlampe","c":2,"r":0},
+  {"e":"sensor.wz_temperatur","k":"sensor","n":"Temperatur","c":0,"r":1},
+  {"e":"sensor.wz_feuchte","k":"sensor","n":"Feuchte","c":1,"r":1},
+  {"e":"switch.tv_steckdose","k":"switch","n":"TV-Steckdose","c":2,"r":1},
+  {"e":"scene.wz_kino","k":"scene","n":"Kino","c":0,"r":2},
+  {"e":"scene.wz_hell","k":"scene","n":"Hell","c":1,"r":2},
+  {"e":"light.leiste","k":"light","n":"Lichtleiste","c":2,"r":2}]},
+ {"title":"Küche","tiles":[
+  {"e":"light.kueche","k":"light","n":"Küche","c":0,"r":0,"w":3,"h":1},
+  {"e":"sensor.kueche_temp","k":"sensor","n":"Temperatur","c":0,"r":1}]}]}
